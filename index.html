@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CARTAVIO — Sistema de Presupuesto Agrícola</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2230; --surface3:#21262d;
+  --border:#30363d; --border2:#21262d;
+  --green:#3fb950; --green2:#238636; --green-dim:rgba(63,185,80,0.1);
+  --blue:#58a6ff; --blue-dim:rgba(88,166,255,0.1);
+  --orange:#f0883e; --orange-dim:rgba(240,136,62,0.1);
+  --red:#f85149; --red-dim:rgba(248,81,73,0.1);
+  --yellow:#e3b341;
+  --text:#e6edf3; --text2:#8b949e; --text3:#6e7681;
+  --radius:10px; --radius-sm:6px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--surface);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+/* ── LOGIN ── */
+#login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 20% 50%,rgba(63,185,80,0.08) 0%,transparent 50%),
+             radial-gradient(ellipse at 80% 20%,rgba(88,166,255,0.06) 0%,transparent 50%),
+             var(--bg);}
+.login-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:40px;width:400px;box-shadow:0 24px 64px rgba(0,0,0,0.5);}
+.login-logo{text-align:center;margin-bottom:32px;}
+.login-logo .logo-icon{width:56px;height:56px;background:linear-gradient(135deg,var(--green),var(--blue));
+  border-radius:14px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:28px;}
+.login-logo h1{font-size:20px;font-weight:700;color:var(--text);}
+.login-logo p{font-size:13px;color:var(--text2);margin-top:4px;}
+.form-label{display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;}
+.form-input{width:100%;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--radius-sm);color:var(--text);font-family:inherit;font-size:14px;transition:border-color .2s;}
+.form-input:focus{outline:none;border-color:var(--green);}
+.form-group{margin-bottom:18px;}
+.btn-login{width:100%;padding:12px;background:var(--green);color:#0d1117;border:none;
+  border-radius:var(--radius-sm);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;}
+.btn-login:hover{background:#4ade80;box-shadow:0 0 20px rgba(63,185,80,0.3);}
+.login-error{color:var(--red);font-size:13px;margin-top:10px;text-align:center;}
+
+/* ── APP ── */
+#app{display:none;}
+.topbar{height:56px;background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 20px;gap:16px;position:sticky;top:0;z-index:100;}
+.topbar-brand{display:flex;align-items:center;gap:10px;}
+.topbar-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--green),var(--blue));
+  border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.topbar-title{font-size:15px;font-weight:700;color:var(--text);}
+.topbar-sub{font-size:11px;color:var(--text2);}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:12px;}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;}
+.badge-green{background:var(--green-dim);color:var(--green);border:1px solid rgba(63,185,80,.3);}
+.badge-blue{background:var(--blue-dim);color:var(--blue);border:1px solid rgba(88,166,255,.3);}
+.topbar-user{font-size:13px;color:var(--text2);}
+.btn-topbar{background:var(--surface2);border:1px solid var(--border);color:var(--text2);
+  padding:5px 12px;border-radius:var(--radius-sm);cursor:pointer;font-family:inherit;font-size:12px;transition:all .2s;}
+.btn-topbar:hover{border-color:var(--green);color:var(--green);}
+
+/* ── LAYOUT ── */
+.layout{display:flex;min-height:calc(100vh - 56px);}
+.sidebar{width:210px;background:var(--surface);border-right:1px solid var(--border);
+  padding:16px 8px;flex-shrink:0;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;}
+.nav-section-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;
+  letter-spacing:1px;padding:10px 10px 6px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius-sm);
+  cursor:pointer;color:var(--text2);font-size:13px;font-weight:500;transition:all .15s;margin-bottom:1px;}
+.nav-item:hover{background:var(--surface2);color:var(--text);}
+.nav-item.active{background:var(--green-dim);color:var(--green);}
+.nav-icon{font-size:15px;width:18px;text-align:center;flex-shrink:0;}
+.content{flex:1;padding:24px;overflow-x:hidden;min-width:0;}
+
+/* ── VIEWS ── */
+.view{display:none;}
+.view.active{display:block;}
+.page-header{margin-bottom:24px;}
+.page-title{font-size:22px;font-weight:700;color:var(--text);}
+.page-sub{font-size:13px;color:var(--text2);margin-top:4px;}
+
+/* ── KPI CARDS ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px;}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;position:relative;overflow:hidden;transition:border-color .2s,transform .2s;cursor:default;}
+.kpi-card:hover{border-color:var(--green);transform:translateY(-2px);}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;opacity:0;transition:opacity .2s;}
+.kpi-card:hover::before{opacity:1;}
+.kpi-card.g::before{background:linear-gradient(90deg,var(--green),transparent);}
+.kpi-card.b::before{background:linear-gradient(90deg,var(--blue),transparent);}
+.kpi-card.o::before{background:linear-gradient(90deg,var(--orange),transparent);}
+.kpi-card.y::before{background:linear-gradient(90deg,var(--yellow),transparent);}
+.kpi-icon{font-size:22px;margin-bottom:10px;}
+.kpi-label{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
+.kpi-value{font-size:26px;font-weight:700;color:var(--text);font-family:'Space Mono',monospace;}
+.kpi-sub{font-size:11px;color:var(--text3);margin-top:4px;}
+
+/* ── PANEL ── */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px;}
+.panel-header{padding:12px 16px;border-bottom:1px solid var(--border);background:var(--surface2);
+  display:flex;align-items:center;justify-content:space-between;}
+.panel-title{font-size:13px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:8px;}
+.panel-body{padding:16px;}
+
+/* ── CHARTS GRID ── */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+.chart-wrap{position:relative;height:220px;}
+
+/* ── UPLOAD ── */
+.upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+.upload-zone{border:2px dashed var(--border);border-radius:var(--radius);padding:28px 20px;
+  text-align:center;cursor:pointer;transition:all .2s;background:rgba(22,27,34,.5);}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--green);background:var(--green-dim);}
+.upload-zone.loaded{border-color:var(--green);border-style:solid;background:var(--green-dim);}
+.upload-icon{font-size:36px;margin-bottom:10px;}
+.upload-title{font-size:15px;font-weight:600;margin-bottom:6px;}
+.upload-desc{font-size:12px;color:var(--text2);margin-bottom:14px;line-height:1.5;}
+.upload-tip{background:rgba(227,179,65,.08);border:1px solid rgba(227,179,65,.2);border-radius:6px;
+  padding:8px 12px;font-size:11px;color:var(--yellow);margin-bottom:12px;text-align:left;}
+.upload-status{font-size:12px;font-weight:600;margin-top:8px;}
+.upload-status.ok{color:var(--green);}
+.upload-status.err{color:var(--red);}
+
+/* ── BUTTONS ── */
+.btn{padding:8px 16px;border-radius:var(--radius-sm);font-family:inherit;font-size:13px;
+  font-weight:600;cursor:pointer;border:none;transition:all .2s;display:inline-flex;align-items:center;gap:6px;}
+.btn-primary{background:var(--green);color:#0d1117;}
+.btn-primary:hover{background:#4ade80;box-shadow:0 0 15px rgba(63,185,80,.25);}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border);}
+.btn-secondary:hover{border-color:var(--blue);color:var(--blue);}
+.btn-orange{background:var(--orange);color:#0d1117;}
+.btn-orange:hover{filter:brightness(1.1);}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.btn-calcular{padding:14px 32px;font-size:15px;border-radius:var(--radius);margin:0 auto;display:flex;}
+
+/* ── CHIPS ── */
+.chips-row{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;}
+.chip{padding:5px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1px solid;}
+.chip-ok{background:var(--green-dim);color:var(--green);border-color:rgba(63,185,80,.3);}
+.chip-pend{background:var(--red-dim);color:var(--red);border-color:rgba(248,81,73,.3);}
+.chip-wait{background:var(--orange-dim);color:var(--orange);border-color:rgba(240,136,62,.3);}
+
+/* ── FILTERS ── */
+.filters-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:14px 16px;margin-bottom:14px;}
+.filters-label{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;}
+.filters-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;}
+.filter-group{display:flex;flex-direction:column;gap:4px;}
+.filter-label{font-size:11px;color:var(--text2);font-weight:500;}
+.filter-select{padding:6px 10px;background:var(--surface2);border:1px solid var(--border);
+  color:var(--text);border-radius:var(--radius-sm);font-family:inherit;font-size:12px;outline:none;transition:border-color .2s;}
+.filter-select:focus{border-color:var(--blue);}
+.filter-select option{background:var(--surface2);}
+
+/* ── TOGGLE ── */
+.toggle-wrap{display:flex;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:3px;gap:2px;}
+.toggle-btn{padding:5px 14px;border:none;border-radius:4px;font-family:inherit;font-size:12px;
+  font-weight:600;cursor:pointer;transition:all .2s;background:transparent;color:var(--text2);}
+.toggle-btn.active{background:var(--green);color:#0d1117;}
+
+/* ── TABLA SOLHA ── */
+.tabla-wrap{overflow-x:auto;max-height:65vh;overflow-y:auto;}
+.tabla-solha{width:100%;border-collapse:collapse;font-size:12px;}
+.tabla-solha thead th{background:var(--surface2);color:var(--text2);padding:8px 10px;
+  text-align:right;white-space:nowrap;position:sticky;top:0;z-index:5;
+  border-bottom:1px solid var(--border);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;}
+.tabla-solha thead th.col-label{text-align:left;min-width:230px;position:sticky;left:0;z-index:6;background:var(--surface2);}
+.solha-descripcion td{background:#0d2818 !important;color:var(--green);font-weight:700;font-size:12px;}
+.solha-proceso td{background:#0d1f3c !important;color:var(--blue);font-weight:600;}
+.solha-componente td{background:var(--surface2) !important;color:var(--text);font-weight:500;}
+.solha-labor td{background:var(--surface);color:var(--text2);}
+.solha-labor:hover td{background:var(--surface3) !important;}
+.solha-total td{background:#1a1200 !important;color:var(--yellow);font-weight:700;}
+.col-label{position:sticky;left:0;z-index:2;white-space:nowrap;border-right:1px solid var(--border);}
+.solha-descripcion .col-label{background:#0d2818;}
+.solha-proceso .col-label{background:#0d1f3c;padding-left:18px !important;}
+.solha-componente .col-label{background:var(--surface2);padding-left:34px !important;}
+.solha-labor .col-label{background:var(--surface);padding-left:50px !important;}
+.solha-total .col-label{background:#1a1200;}
+td.col-label{padding:7px 10px;}
+.expand-btn{cursor:pointer;margin-right:5px;font-size:10px;opacity:.6;user-select:none;}
+.expand-btn:hover{opacity:1;}
+.num-solha{text-align:right;padding:6px 10px;white-space:nowrap;font-family:'Space Mono',monospace;font-size:11px;}
+.acumu-col{border-left:1px solid var(--border) !important;}
+.heat-0{color:var(--text3);}
+.heat-lo{color:var(--green);}
+.heat-mid{color:var(--orange);}
+.heat-hi{color:var(--red);}
+
+/* ── TOOLBAR ── */
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
+.toolbar-count{font-size:12px;color:var(--text2);font-family:'Space Mono',monospace;}
+
+/* ── CHART BAR ── */
+.bar-chart-wrap{display:flex;gap:6px;align-items:flex-end;height:140px;padding:0 4px;}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;}
+.bar-val-label{font-size:9px;font-weight:700;font-family:'Space Mono',monospace;color:var(--text2);}
+.bar-track{width:100%;background:var(--surface3);border-radius:4px 4px 0 0;position:relative;height:110px;display:flex;align-items:flex-end;}
+.bar-fill{width:100%;border-radius:4px 4px 0 0;transition:height .5s cubic-bezier(.4,0,.2,1);min-height:2px;}
+.bar-month-label{font-size:9px;font-weight:600;color:var(--text3);}
+
+/* ── SECURITY ── */
+.security-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:24px;max-width:480px;margin-bottom:16px;}
+.security-card h3{font-size:16px;font-weight:600;margin-bottom:16px;}
+.alert{padding:10px 14px;border-radius:var(--radius-sm);font-size:13px;margin-top:10px;}
+.alert-ok{background:var(--green-dim);color:var(--green);border:1px solid rgba(63,185,80,.3);}
+.alert-err{background:var(--red-dim);color:var(--red);border:1px solid rgba(248,81,73,.3);}
+
+/* ── LOADING ── */
+.loading-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);
+  z-index:999;align-items:center;justify-content:center;flex-direction:column;gap:16px;backdrop-filter:blur(4px);}
+.loading-overlay.show{display:flex;}
+.spinner{width:44px;height:44px;border:3px solid rgba(63,185,80,.2);border-top-color:var(--green);
+  border-radius:50%;animation:spin .7s linear infinite;}
+.loading-text{color:var(--text2);font-size:14px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ── EMPTY STATE ── */
+.empty-state{text-align:center;padding:60px 20px;color:var(--text2);}
+.empty-state .es-icon{font-size:48px;margin-bottom:16px;opacity:.5;}
+.empty-state .es-title{font-size:18px;font-weight:600;color:var(--text);margin-bottom:8px;}
+.empty-state .es-sub{font-size:14px;margin-bottom:20px;}
+
+@media(max-width:768px){
+  .sidebar{display:none;}
+  .upload-grid,.charts-grid{grid-template-columns:1fr;}
+  .content{padding:16px;}
+}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loading-text">Procesando...</div>
+</div>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="logo-icon">🌿</div>
+      <h1>CARTAVIO — Presupuesto</h1>
+      <p>Sistema de Análisis de Costos Agrícola</p>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Usuario</label>
+      <input type="text" class="form-input" id="inp-user" placeholder="usuario" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Contraseña</label>
+      <input type="password" class="form-input" id="inp-pass" placeholder="••••••••">
+    </div>
+    <button class="btn-login" id="btn-login-submit">Ingresar al Sistema</button>
+    <div class="login-error" id="login-error"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-brand">
+      <div class="topbar-icon">🌿</div>
+      <div>
+        <div class="topbar-title">CARTAVIO — Presupuesto Proyectado</div>
+        <div class="topbar-sub">Campaña 2026</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="badge badge-green" id="badge-role">Admin</span>
+      <span class="topbar-user" id="topbar-user"></span>
+      <button class="btn-topbar" id="btn-logout">Salir</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="sidebar">
+      <div class="nav-section-label">Principal</div>
+      <div class="nav-item active" id="nav-dashboard"><span class="nav-icon">📊</span>Dashboard</div>
+      <div class="nav-item" id="nav-carga"><span class="nav-icon">📂</span>Cargar BD</div>
+      <div class="nav-item" id="nav-reporte"><span class="nav-icon">📋</span>Reporte SOLHA</div>
+      <div class="nav-section-label">Sistema</div>
+      <div class="nav-item" id="nav-seguridad"><span class="nav-icon">🔐</span>Seguridad</div>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <div class="view active" id="view-dashboard">
+        <div class="page-header">
+          <div class="page-title">Dashboard</div>
+          <div class="page-sub">Resumen ejecutivo del presupuesto proyectado 2026</div>
+        </div>
+        <div id="no-data-msg" class="empty-state">
+          <div class="es-icon">📂</div>
+          <div class="es-title">Sin datos cargados</div>
+          <div class="es-sub">Carga las bases de datos y ejecuta el cálculo para ver el dashboard</div>
+          <button class="btn btn-primary" id="btn-ir-carga">Ir a Cargar BD</button>
+        </div>
+        <div id="dashboard-content" style="display:none">
+          <div class="kpi-grid" id="kpi-cards"></div>
+          <div class="charts-grid">
+            <div class="panel">
+              <div class="panel-header"><div class="panel-title">📅 sol/ha por Mes</div></div>
+              <div class="panel-body"><div class="bar-chart-wrap" id="chart-meses"></div><div id="chart-meses-labels" style="display:flex;gap:6px;padding:4px 4px 0"></div></div>
+            </div>
+            <div class="panel">
+              <div class="panel-header"><div class="panel-title">🏢 Soles por División</div></div>
+              <div class="panel-body"><div style="height:240px;position:relative"><canvas id="chart-division"></canvas></div></div>
+            </div>
+            <div class="panel">
+              <div class="panel-header"><div class="panel-title">🌱 Caña vs Soca</div></div>
+              <div class="panel-body"><div style="height:200px;position:relative"><canvas id="chart-cana"></canvas></div></div>
+            </div>
+            <div class="panel">
+              <div class="panel-header"><div class="panel-title">💧 Por Tipo de Riego</div></div>
+              <div class="panel-body"><div style="height:200px;position:relative"><canvas id="chart-riego"></canvas></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARGA -->
+      <div class="view" id="view-carga">
+        <div class="page-header">
+          <div class="page-title">Cargar Bases de Datos</div>
+          <div class="page-sub">Sube ROL MOL y DATA consolidada para generar el reporte</div>
+        </div>
+        <div class="chips-row">
+          <span class="chip chip-pend" id="chip-rolmol">⏳ ROL MOL: Pendiente</span>
+          <span class="chip chip-pend" id="chip-data">⏳ DATA: Pendiente</span>
+          <span class="chip chip-pend" id="chip-calc">⏳ Cálculo: Pendiente</span>
+        </div>
+        <div class="upload-grid">
+          <div class="upload-zone" id="card-rolmol">
+            <div class="upload-icon">📋</div>
+            <div class="upload-title">ROL MOL</div>
+            <div class="upload-desc">21 columnas · ~350 filas<br>Objeto, AREA NETA, TCH, Fecha Corte...</div>
+            <input type="file" id="file-rolmol" accept=".xlsx,.xls,.csv" style="display:none">
+            <button class="btn btn-secondary" id="btn-sel-rolmol">📂 Seleccionar archivo</button>
+            <div class="upload-status" id="status-rolmol"></div>
+          </div>
+          <div class="upload-zone" id="card-data">
+            <div class="upload-icon">🗃️</div>
+            <div class="upload-title">DATA Consolidada</div>
+            <div class="upload-desc">50 columnas · hasta 600k+ filas<br>BD cosechados + adiciones + proyectada</div>
+            <div class="upload-tip">⚡ Guarda como <strong>CSV UTF-8</strong> para carga 5x más rápida<br>Archivo → Guardar como → CSV UTF-8</div>
+            <input type="file" id="file-data" accept=".xlsx,.xls,.csv" style="display:none">
+            <button class="btn btn-secondary" id="btn-sel-data">📂 Seleccionar archivo</button>
+            <div class="upload-status" id="status-data"></div>
+          </div>
+        </div>
+        <div style="text-align:center">
+          <button class="btn btn-primary btn-calcular" id="btn-calcular" disabled>⚙️ Ejecutar Cálculo y Generar Reporte</button>
+          <div id="calc-status" style="font-size:12px;color:var(--text2);margin-top:8px;font-family:'Space Mono',monospace"></div>
+        </div>
+      </div>
+
+      <!-- REPORTE SOLHA -->
+      <div class="view" id="view-reporte">
+        <div class="page-header">
+          <div class="page-title">Reporte SOLHA</div>
+          <div class="page-sub">Presupuesto proyectado mensualizado · sol/ha_mes por proceso</div>
+        </div>
+        <div id="reporte-nodata" class="empty-state">
+          <div class="es-icon">📋</div>
+          <div class="es-title">Sin reporte generado</div>
+          <div class="es-sub">Primero carga las BD y ejecuta el cálculo</div>
+          <button class="btn btn-primary" id="btn-ir-carga2">Ir a Cargar BD</button>
+        </div>
+        <div id="reporte-content" style="display:none">
+          <!-- FILTROS -->
+          <div class="filters-panel">
+            <div class="filters-label">🔍 Filtros</div>
+            <div class="filters-row">
+              <div class="filter-group"><div class="filter-label">Descripción</div><select class="filter-select" id="filtro-descripcion"><option value="">Todas</option></select></div>
+              <div class="filter-group"><div class="filter-label">División</div><select class="filter-select" id="filtro-division"><option value="">Todas</option></select></div>
+              <div class="filter-group"><div class="filter-label">Proceso</div><select class="filter-select" id="filtro-proceso"><option value="">Todos</option></select></div>
+              <div class="filter-group"><div class="filter-label">Componente</div><select class="filter-select" id="filtro-componente"><option value="">Todos</option></select></div>
+              <div class="filter-group"><div class="filter-label">Tipo Riego</div><select class="filter-select" id="filtro-riego"><option value="">Todos</option></select></div>
+              <div class="filter-group"><div class="filter-label">Condición</div><select class="filter-select" id="filtro-condicion"><option value="">Todas</option></select></div>
+              <button class="btn btn-secondary" id="btn-limpiar-filtros" style="margin-top:16px">✕ Limpiar</button>
+            </div>
+          </div>
+          <!-- GRÁFICO -->
+          <div class="panel" id="reporte-chart-wrap">
+            <div class="panel-header">
+              <div class="panel-title">📊 <span id="chart-mode-label">sol/ha_mes</span> por Mes — Selección actual</div>
+              <button class="btn btn-secondary" id="btn-toggle-chart" style="font-size:11px;padding:4px 10px">Ocultar</button>
+            </div>
+            <div class="panel-body">
+              <div class="bar-chart-wrap" id="reporte-chart"></div>
+              <div id="reporte-chart-labels" style="display:flex;gap:6px;padding:4px 4px 0"></div>
+            </div>
+          </div>
+          <!-- TOOLBAR -->
+          <div class="toolbar">
+            <button class="btn btn-secondary" id="btn-expandir">⊞ Expandir</button>
+            <button class="btn btn-secondary" id="btn-contraer">⊟ Contraer</button>
+            <div class="toggle-wrap">
+              <button class="toggle-btn active" id="toggle-solha" onclick="setModoVista('solha')">sol/ha</button>
+              <button class="toggle-btn" id="toggle-soles" onclick="setModoVista('soles')">S/ Totales</button>
+            </div>
+            <div class="toolbar-count" id="reporte-count"></div>
+            <button class="btn btn-orange" id="btn-export" style="margin-left:auto">⬇️ Descargar Excel</button>
+          </div>
+          <!-- TABLA -->
+          <div class="panel" style="overflow:hidden">
+            <div class="tabla-wrap">
+              <table class="tabla-solha">
+                <thead id="solha-head"></thead>
+                <tbody id="solha-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEGURIDAD -->
+      <div class="view" id="view-seguridad">
+        <div class="page-header"><div class="page-title">Seguridad</div><div class="page-sub">Gestión de acceso</div></div>
+        <div class="security-card">
+          <h3>🔑 Cambiar Contraseña</h3>
+          <div class="form-group"><label class="form-label">Contraseña actual</label><input type="password" class="form-input" id="pw-old"></div>
+          <div class="form-group"><label class="form-label">Nueva contraseña</label><input type="password" class="form-input" id="pw-new"></div>
+          <div class="form-group"><label class="form-label">Confirmar nueva</label><input type="password" class="form-input" id="pw-confirm"></div>
+          <button class="btn btn-primary" id="btn-cambiar-pw">Actualizar</button>
+          <div id="pw-alert"></div>
+        </div>
+        <div class="security-card">
+          <h3>👥 Roles</h3>
+          <div style="font-size:13px;color:var(--text2);line-height:1.8">
+            <div style="padding:8px 0;border-bottom:1px solid var(--border)">👑 <strong style="color:var(--text)">Admin</strong> — Cargar BD, calcular, ver reportes, exportar</div>
+            <div style="padding:8px 0">👁️ <strong style="color:var(--text)">Gerencia</strong> — Solo lectura: dashboard, reporte, descargar Excel</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+var API='', TOKEN=localStorage.getItem('token')||'', ROLE=localStorage.getItem('role')||'', NOMBRE=localStorage.getItem('nombre')||'';
+var SOLHA_DATA=[], SOLHA_TREE={}, SOLHA_MESES=[], MODO_VISTA='solha';
+var expandedProc={}, expandedComp={};
+var chartDivision=null, chartCana=null, chartRiego=null;
+var MESES_LIST=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+var CHART_COLORS=['#3fb950','#58a6ff','#f0883e','#bc8cff','#e3b341','#39d353','#79c0ff','#ffa657','#d2a8ff','#56d364','#a5d6ff'];
+
+window.addEventListener('DOMContentLoaded',function(){
+  document.getElementById('btn-login-submit').addEventListener('click',doLogin);
+  document.getElementById('inp-pass').addEventListener('keyup',function(e){if(e.key==='Enter')doLogin();});
+  document.getElementById('btn-logout').addEventListener('click',doLogout);
+  document.getElementById('nav-dashboard').addEventListener('click',function(){showView('dashboard');});
+  document.getElementById('nav-carga').addEventListener('click',function(){showView('carga');});
+  document.getElementById('nav-reporte').addEventListener('click',function(){showView('reporte');cargarReporte();});
+  document.getElementById('nav-seguridad').addEventListener('click',function(){showView('seguridad');});
+  document.getElementById('btn-sel-rolmol').addEventListener('click',function(){document.getElementById('file-rolmol').click();});
+  document.getElementById('btn-sel-data').addEventListener('click',function(){document.getElementById('file-data').click();});
+  document.getElementById('file-rolmol').addEventListener('change',function(){uploadFile('rol_mol',this);});
+  document.getElementById('file-data').addEventListener('change',function(){uploadFile('data',this);});
+  document.getElementById('btn-calcular').addEventListener('click',ejecutarCalculo);
+  document.getElementById('btn-expandir').addEventListener('click',expandirTodo);
+  document.getElementById('btn-contraer').addEventListener('click',contraerTodo);
+  document.getElementById('btn-export').addEventListener('click',exportarExcel);
+  document.getElementById('btn-ir-carga').addEventListener('click',function(){showView('carga');});
+  document.getElementById('btn-ir-carga2').addEventListener('click',function(){showView('carga');});
+  document.getElementById('btn-limpiar-filtros').addEventListener('click',limpiarFiltros);
+  document.getElementById('btn-toggle-chart').addEventListener('click',toggleChart);
+  document.getElementById('btn-cambiar-pw').addEventListener('click',cambiarPassword);
+  ['filtro-descripcion','filtro-division','filtro-proceso','filtro-componente','filtro-riego','filtro-condicion'].forEach(function(id){
+    document.getElementById(id).addEventListener('change',function(){renderSolha();renderReporteChart();});
+  });
+  if(TOKEN) fetch(API+'/api/estado',{headers:{Authorization:'Bearer '+TOKEN}}).then(function(r){if(r.ok)showApp();else localStorage.clear();}).catch(function(){});
+});
+
+function doLogin(){
+  var user=document.getElementById('inp-user').value.trim(), pass=document.getElementById('inp-pass').value;
+  if(!user||!pass)return;
+  showLoading('Verificando...');
+  fetch(API+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:user,password:pass})})
+  .then(function(r){return r.json();}).then(function(d){
+    if(d.ok){TOKEN=d.token;ROLE=d.role;NOMBRE=d.nombre;localStorage.setItem('token',TOKEN);localStorage.setItem('role',ROLE);localStorage.setItem('nombre',NOMBRE);showApp();}
+    else document.getElementById('login-error').textContent=d.error||'Error al ingresar';
+    hideLoading();
+  }).catch(function(){document.getElementById('login-error').textContent='Error de conexión';hideLoading();});
+}
+function showApp(){
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('badge-role').textContent=ROLE==='admin'?'👑 Admin':'👁️ Gerencia';
+  document.getElementById('badge-role').className='badge '+(ROLE==='admin'?'badge-green':'badge-blue');
+  document.getElementById('topbar-user').textContent=NOMBRE;
+  if(ROLE!=='admin'){document.getElementById('nav-carga').style.display='none';document.getElementById('nav-seguridad').style.display='none';}
+  checkEstado();
+}
+function doLogout(){fetch(API+'/api/logout',{method:'POST',headers:{Authorization:'Bearer '+TOKEN}});localStorage.clear();location.reload();}
+function showView(name){
+  document.querySelectorAll('.view').forEach(function(v){v.classList.remove('active');});
+  document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');});
+  document.getElementById('view-'+name).classList.add('active');
+  var nav=document.getElementById('nav-'+name);if(nav)nav.classList.add('active');
+}
+function checkEstado(){
+  fetch(API+'/api/estado',{headers:{Authorization:'Bearer '+TOKEN}}).then(function(r){return r.json();}).then(function(d){updateChips(d);if(d.calculado)cargarKPIs();}).catch(function(){});
+}
+function updateChips(d){
+  var cr=document.getElementById('chip-rolmol'),cd=document.getElementById('chip-data'),cc=document.getElementById('chip-calc'),bc=document.getElementById('btn-calcular');
+  if(d.rol_mol_cargado){cr.className='chip chip-ok';cr.textContent='✅ ROL MOL: '+d.filas_rol_mol+' filas';document.getElementById('card-rolmol').classList.add('loaded');}
+  else{cr.className='chip chip-pend';cr.textContent='⏳ ROL MOL: Pendiente';}
+  if(d.data_cargada){cd.className='chip chip-ok';cd.textContent='✅ DATA: '+Number(d.filas_data).toLocaleString()+' filas';document.getElementById('card-data').classList.add('loaded');}
+  else{cd.className='chip chip-pend';cd.textContent='⏳ DATA: Pendiente';}
+  if(d.calculado){cc.className='chip chip-ok';cc.textContent='✅ Reporte listo';}
+  else{cc.className='chip chip-pend';cc.textContent='⏳ Cálculo: Pendiente';}
+  if(bc)bc.disabled=!(d.rol_mol_cargado&&d.data_cargada);
+}
+function uploadFile(tipo,input){
+  if(!input.files[0])return;
+  var file=input.files[0],statusId=tipo==='rol_mol'?'status-rolmol':'status-data',statusEl=document.getElementById(statusId);
+  statusEl.textContent='⏳ Subiendo...';statusEl.className='upload-status';
+  showLoading('Cargando '+(tipo==='rol_mol'?'ROL MOL':'DATA')+'...');
+  var currentToken=localStorage.getItem('token')||TOKEN,formData=new FormData();
+  formData.append('type',tipo);formData.append(tipo,file);
+  fetch(API+'/api/upload',{method:'POST',headers:{Authorization:'Bearer '+currentToken},body:formData})
+  .then(function(r){return r.json();}).then(function(d){
+    if(d.ok){statusEl.textContent='✅ '+Number(d.filas).toLocaleString()+' filas';statusEl.className='upload-status ok';}
+    else{statusEl.textContent='❌ '+d.error;statusEl.className='upload-status err';}
+    checkEstado();hideLoading();
+  }).catch(function(e){statusEl.textContent='❌ '+e.message;statusEl.className='upload-status err';hideLoading();});
+}
+function ejecutarCalculo(){
+  showLoading('Ejecutando cálculo...');
+  var currentToken=localStorage.getItem('token')||TOKEN;
+  fetch(API+'/api/calcular',{method:'POST',headers:{Authorization:'Bearer '+currentToken,'Content-Type':'application/json'},body:'{}'})
+  .then(function(r){return r.json();}).then(function(d){
+    if(d.ok){document.getElementById('calc-status').textContent='✅ Completado';checkEstado();renderKPIs(d.kpis);showView('dashboard');}
+    else document.getElementById('calc-status').textContent='❌ '+d.error;
+    hideLoading();
+  }).catch(function(e){document.getElementById('calc-status').textContent='❌ '+e.message;hideLoading();});
+}
+function cargarKPIs(){
+  fetch(API+'/api/kpis',{headers:{Authorization:'Bearer '+TOKEN}}).then(function(r){return r.json();}).then(function(d){if(d.ok)renderKPIs(d.kpis);}).catch(function(){});
+}
+function renderKPIs(kpis){
+  document.getElementById('no-data-msg').style.display='none';
+  document.getElementById('dashboard-content').style.display='block';
+  var fmt=function(n){return 'S/ '+Number(n).toLocaleString('es-PE',{minimumFractionDigits:0,maximumFractionDigits:0});};
+  document.getElementById('kpi-cards').innerHTML=
+    '<div class="kpi-card g"><div class="kpi-icon">💰</div><div class="kpi-label">Total Soles</div><div class="kpi-value">'+fmt(kpis.total_soles)+'</div><div class="kpi-sub">Presupuesto total proyectado</div></div>'+
+    '<div class="kpi-card b"><div class="kpi-icon">🌿</div><div class="kpi-label">Bloques</div><div class="kpi-value">'+kpis.total_bloques+'</div><div class="kpi-sub">Bloques únicos en DATA</div></div>'+
+    '<div class="kpi-card o"><div class="kpi-icon">🏢</div><div class="kpi-label">Divisiones</div><div class="kpi-value">'+kpis.total_divisiones+'</div><div class="kpi-sub">Divisiones identificadas</div></div>'+
+    '<div class="kpi-card y"><div class="kpi-icon">📅</div><div class="kpi-label">Meses con Data</div><div class="kpi-value">'+kpis.meses.length+'</div><div class="kpi-sub">'+kpis.meses.join(', ')+'</div></div>';
+  renderBarChartDash('chart-meses','chart-meses-labels',kpis.soles_por_mes,true);
+  renderDoughnut('chart-division',kpis.soles_por_division);
+  renderDoughnut('chart-cana',kpis.distribucion_cana);
+  renderDoughnut('chart-riego',kpis.distribucion_riego);
+}
+function renderBarChartDash(chartId,labelsId,data,useMesName){
+  var el=document.getElementById(chartId),lel=document.getElementById(labelsId);
+  var MNAMES={1:'Ene',2:'Feb',3:'Mar',4:'Abr',5:'May',6:'Jun',7:'Jul',8:'Ago',9:'Sep',10:'Oct',11:'Nov',12:'Dic'};
+  var entries=Object.entries(data).sort(function(a,b){return Number(a[0])-Number(b[0]);});
+  var maxV=Math.max.apply(null,entries.map(function(e){return Math.abs(Number(e[1]));}));if(!maxV)maxV=1;
+  var fmtK=function(n){var v=Number(n||0);return Math.abs(v)>=1000?(v/1000).toFixed(1)+'k':v.toFixed(0);};
+  el.innerHTML=entries.map(function(e,i){
+    var v=Number(e[1]),pct=Math.abs(v)/maxV*100,col=CHART_COLORS[i%CHART_COLORS.length];
+    var lbl=useMesName?(MNAMES[e[0]]||e[0]):e[0];
+    return '<div class="bar-col"><div class="bar-val-label" style="color:'+col+'">'+fmtK(v)+'</div><div class="bar-track"><div class="bar-fill" style="height:'+pct+'%;background:'+col+'"></div></div></div>';
+  }).join('');
+  lel.innerHTML=entries.map(function(e,i){
+    var lbl=useMesName?({1:'Ene',2:'Feb',3:'Mar',4:'Abr',5:'May',6:'Jun',7:'Jul',8:'Ago',9:'Sep',10:'Oct',11:'Nov',12:'Dic'}[e[0]]||e[0]):e[0];
+    return '<div style="flex:1;text-align:center;font-size:9px;font-weight:600;color:var(--text3)">'+lbl+'</div>';
+  }).join('');
+}
+function renderDoughnut(canvasId,data){
+  var canvas=document.getElementById(canvasId);
+  if(!canvas)return;
+  var ctx=canvas.getContext('2d');
+  var entries=Object.entries(data).sort(function(a,b){return b[1]-a[1];}).slice(0,8);
+  var existing=Chart.getChart(canvas);if(existing)existing.destroy();
+  new Chart(ctx,{type:'doughnut',data:{labels:entries.map(function(e){return e[0];}),datasets:[{data:entries.map(function(e){return Math.abs(Number(e[1]));}),backgroundColor:CHART_COLORS.slice(0,entries.length),borderColor:'#161b22',borderWidth:2,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#8b949e',font:{size:11},boxWidth:12,padding:10}},tooltip:{callbacks:{label:function(c){return ' S/ '+Number(c.raw).toLocaleString('es-PE',{minimumFractionDigits:0,maximumFractionDigits:0});}}}},cutout:'65%'}});
+}
+function cargarReporte(){
+  var currentToken=localStorage.getItem('token')||TOKEN;
+  fetch(API+'/api/reporte?page=1&per_page=999999',{headers:{Authorization:'Bearer '+currentToken}})
+  .then(function(r){return r.json();}).then(function(d){
+    if(!d.ok){document.getElementById('reporte-nodata').style.display='block';document.getElementById('reporte-content').style.display='none';return;}
+    document.getElementById('reporte-nodata').style.display='none';
+    document.getElementById('reporte-content').style.display='block';
+    SOLHA_DATA=d.records;
+    function fillSel(id,vals){var s=document.getElementById(id);if(s&&vals&&s.options.length<=1)vals.forEach(function(v){if(v)s.add(new Option(v,v));});}
+    fillSel('filtro-descripcion',d.descripciones);fillSel('filtro-division',d.divisiones);
+    fillSel('filtro-proceso',d.procesos);fillSel('filtro-componente',d.componentes);
+    fillSel('filtro-riego',d.riegos);fillSel('filtro-condicion',d.condiciones);
+    renderSolha();renderReporteChart();
+  }).catch(function(e){console.error(e);});
+}
+function getFilteredData(){
+  var desc=document.getElementById('filtro-descripcion')?.value||'',div=document.getElementById('filtro-division')?.value||'',
+      proc=document.getElementById('filtro-proceso')?.value||'',comp=document.getElementById('filtro-componente')?.value||'',
+      riego=document.getElementById('filtro-riego')?.value||'',cond=document.getElementById('filtro-condicion')?.value||'';
+  return SOLHA_DATA.filter(function(r){return(!desc||r.DESCRIPCION===desc)&&(!div||r.DIVISION===div)&&(!proc||r.PROCESO===proc)&&(!comp||r.COMPONENTE===comp)&&(!riego||r.TIPO_RIEGO===riego)&&(!cond||r.CONDICION===cond);});
+}
+function getMeses(data){var f={};data.forEach(function(r){MESES_LIST.forEach(function(m){if(m in r&&Number(r[m])!==0)f[m]=true;});});return MESES_LIST.filter(function(m){return f[m];});}
+function sumMes(rows,m){return rows.reduce(function(s,r){return s+(Number(r[m])||0);},0);}
+function getVal(row,m){return Number((MODO_VISTA==='soles'?row['Soles_'+m]:row[m])||0);}
+function sumMesV(rows,m){return rows.reduce(function(s,r){return s+getVal(r,m);},0);}
+function sumAcumuV(rows,meses){
+  if(MODO_VISTA==='soles')return rows.reduce(function(s,r){return s+(Number(r['Total_Soles']||0));},0);
+  var aTot=rows.length>0?Number(rows[0]['AREA_TOTAL_ANO']||0):0;
+  if(aTot>0){var tots=rows.reduce(function(s,r){return s+Object.keys(r).filter(function(k){return k.startsWith('Soles_');}).reduce(function(ss,k){return ss+(Number(r[k])||0);},0);},0);return tots/aTot;}
+  return meses.reduce(function(s,m){return s+sumMesV(rows,m);},0);
+}
+function fmtN(v){var n=Number(v||0);if(n===0)return'';return n.toLocaleString('es-PE',{minimumFractionDigits:0,maximumFractionDigits:0});}
+function fmtT(v){return Number(v||0).toLocaleString('es-PE',{minimumFractionDigits:0,maximumFractionDigits:0});}
+function heatClass(v,max){if(!v||v===0)return'heat-0';var r=Math.abs(v)/max;if(r<0.33)return'heat-lo';if(r<0.66)return'heat-mid';return'heat-hi';}
+function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function setModoVista(modo){
+  MODO_VISTA=modo;
+  document.getElementById('toggle-solha').className='toggle-btn'+(modo==='solha'?' active':'');
+  document.getElementById('toggle-soles').className='toggle-btn'+(modo==='soles'?' active':'');
+  document.getElementById('chart-mode-label').textContent=modo==='soles'?'S/ Totales':'sol/ha_mes';
+  renderSolha();renderReporteChart();
+}
+function buildTree(data){
+  SOLHA_TREE={};
+  data.forEach(function(r){var d=r.DESCRIPCION||'',p=r.PROCESO||'',c=r.COMPONENTE||'';if(!SOLHA_TREE[d])SOLHA_TREE[d]={};if(!SOLHA_TREE[d][p])SOLHA_TREE[d][p]={};if(!SOLHA_TREE[d][p][c])SOLHA_TREE[d][p][c]=[];SOLHA_TREE[d][p][c].push(r);});
+  SOLHA_MESES=getMeses(data);
+}
+function renderSolha(){
+  var data=getFilteredData();buildTree(data);var meses=SOLHA_MESES;
+  var isSoles=MODO_VISTA==='soles';
+  var allVals=data.map(function(r){return meses.reduce(function(s,m){return s+getVal(r,m);},0);});
+  var maxVal=Math.max.apply(null,allVals.map(Math.abs))||1;
+  document.getElementById('solha-head').innerHTML='<tr><th class="col-label">DESCRIPCIÓN / PROCESO / COMPONENTE / LABOR</th>'+meses.map(function(m){return'<th>'+m+'</th>';}).join('')+'<th class="acumu-col">Acumu</th></tr>';
+  var rows=[];
+  Object.keys(SOLHA_TREE).forEach(function(desc){
+    var procs=SOLHA_TREE[desc],descRows=[];
+    Object.keys(procs).forEach(function(p){Object.keys(procs[p]).forEach(function(c){descRows=descRows.concat(procs[p][c]);});});
+    var dKey='D||'+desc,dOpen=expandedProc[dKey]!==false;
+    rows.push('<tr class="solha-descripcion" data-key="'+escH(dKey)+'"><td class="col-label"><span class="expand-btn" data-key="'+escH(dKey)+'" data-type="desc">'+(dOpen?'▼':'▶')+'</span>'+escH(desc)+'</td>'+meses.map(function(m){return'<td class="num-solha acumu-col">'+fmtT(sumMesV(descRows,m))+'</td>';}).join('')+'<td class="num-solha acumu-col">'+fmtT(sumAcumuV(descRows,meses))+'</td></tr>');
+    Object.keys(procs).forEach(function(proc){
+      var comps=procs[proc],procRows=[];
+      Object.keys(comps).forEach(function(c){procRows=procRows.concat(comps[c]);});
+      var pKey='P||'+desc+'||'+proc,pOpen=expandedProc[pKey]!==false,pHide=(!dOpen)?' style="display:none"':'';
+      rows.push('<tr class="solha-proceso" data-parent="'+escH(dKey)+'" data-key="'+escH(pKey)+'"'+pHide+'><td class="col-label"><span class="expand-btn" data-key="'+escH(pKey)+'" data-type="proc">'+(pOpen?'▼':'▶')+'</span>'+escH(proc)+'</td>'+meses.map(function(m){return'<td class="num-solha acumu-col">'+fmtT(sumMesV(procRows,m))+'</td>';}).join('')+'<td class="num-solha acumu-col">'+fmtT(sumAcumuV(procRows,meses))+'</td></tr>');
+      Object.keys(comps).forEach(function(comp){
+        var labors=comps[comp],cKey='C||'+proc+'||'+comp,cOpen=expandedComp[cKey]!==false,cHide=(!dOpen||!pOpen)?' style="display:none"':'';
+        rows.push('<tr class="solha-componente" data-parent="'+escH(pKey)+'" data-key="'+escH(cKey)+'"'+cHide+'><td class="col-label"><span class="expand-btn" data-key="'+escH(cKey)+'" data-type="comp">'+(cOpen?'▼':'▶')+'</span>'+escH(comp)+'</td>'+meses.map(function(m){return'<td class="num-solha">'+fmtT(sumMesV(labors,m))+'</td>';}).join('')+'<td class="num-solha acumu-col">'+fmtT(sumAcumuV(labors,meses))+'</td></tr>');
+        if(!cOpen)return;
+        labors.forEach(function(row){
+          var lHide=(!dOpen||!pOpen||!cOpen)?' style="display:none"':'';
+          var lAcumu=!isSoles&&'Acumu' in row?Number(row['Acumu']||0):(isSoles?Number(row['Total_Soles']||0):sumAcumuV([row],meses));
+          var rowMax=Math.max.apply(null,meses.map(function(m){return Math.abs(getVal(row,m));}));
+          rows.push('<tr class="solha-labor" data-parent="'+escH(cKey)+'"'+lHide+'><td class="col-label">'+escH(row.LABOR||'')+'</td>'+meses.map(function(m){var v=getVal(row,m);return'<td class="num-solha '+heatClass(v,rowMax)+'">'+fmtN(v)+'</td>';}).join('')+'<td class="num-solha acumu-col">'+fmtN(lAcumu)+'</td></tr>');
+        });
+      });
+    });
+  });
+  rows.push('<tr class="solha-total"><td class="col-label">Total general</td>'+meses.map(function(m){return'<td class="num-solha">'+fmtT(sumMesV(data,m))+'</td>';}).join('')+'<td class="num-solha acumu-col">'+fmtT(sumAcumuV(data,meses))+'</td></tr>');
+  var tbody=document.getElementById('solha-body');
+  tbody.innerHTML=rows.join('');
+  tbody.addEventListener('click',function(e){
+    var btn=e.target.closest('.expand-btn');if(!btn)return;
+    var key=btn.getAttribute('data-key'),type=btn.getAttribute('data-type'),isComp=type==='comp';
+    var wasOpen=isComp?expandedComp[key]!==false:expandedProc[key]!==false,nowOpen=!wasOpen;
+    if(isComp)expandedComp[key]=nowOpen;else expandedProc[key]=nowOpen;
+    btn.textContent=nowOpen?'▼':'▶';
+    toggleRows(key,nowOpen);
+  });
+  var tot=sumAcumuV(data,meses);
+  var countEl=document.getElementById('reporte-count');
+  if(countEl)countEl.textContent=(isSoles?'Total S/:':'Acumu sol/ha:')+' '+fmtT(tot);
+}
+function toggleRows(key,isOpen){
+  document.getElementById('solha-body').querySelectorAll('tr[data-parent]').forEach(function(tr){
+    if(tr.getAttribute('data-parent')===key){
+      tr.style.display=isOpen?'':'none';
+      if(isOpen){var ck=tr.getAttribute('data-key');if(ck){var ct=tr.classList.contains('solha-proceso')?expandedProc[ck]!==false:expandedComp[ck]!==false;if(ct)toggleRows(ck,true);}}
+      else{var ck2=tr.getAttribute('data-key');if(ck2)toggleRows(ck2,false);}
+    }
+  });
+}
+function expandirTodo(){expandedProc={};expandedComp={};renderSolha();}
+function contraerTodo(){
+  var data=getFilteredData();
+  data.forEach(function(r){expandedProc['D||'+(r.DESCRIPCION||'')]=false;expandedProc['P||'+(r.DESCRIPCION||'')+'||'+(r.PROCESO||'')]=false;expandedComp['C||'+(r.PROCESO||'')+'||'+(r.COMPONENTE||'')]=false;});
+  document.getElementById('solha-body').querySelectorAll('tr[data-parent]').forEach(function(tr){tr.style.display='none';});
+  document.getElementById('solha-body').querySelectorAll('.expand-btn').forEach(function(b){b.textContent='▶';});
+}
+function renderReporteChart(){
+  var data=getFilteredData(),meses=getMeses(data);if(!meses.length)return;
+  var wrap=document.getElementById('reporte-chart-wrap');wrap.style.display='block';
+  var isSoles=MODO_VISTA==='soles';
+  var vals=meses.map(function(m){return isSoles?data.reduce(function(s,r){return s+(Number(r['Soles_'+m]||0));},0):sumMes(data,m);});
+  var maxV=Math.max.apply(null,vals.map(Math.abs))||1;
+  var fmtK=function(n){var v=Number(n||0);return Math.abs(v)>=1000?(v/1000).toFixed(1)+'k':v.toFixed(0);};
+  document.getElementById('reporte-chart').innerHTML=vals.map(function(v,i){var pct=Math.abs(v)/maxV*100,col=CHART_COLORS[i%CHART_COLORS.length];return'<div class="bar-col"><div class="bar-val-label" style="color:'+col+'">'+fmtK(v)+'</div><div class="bar-track"><div class="bar-fill" style="height:'+pct+'%;background:'+col+'"></div></div></div>';}).join('');
+  document.getElementById('reporte-chart-labels').innerHTML=meses.map(function(m){return'<div style="flex:1;text-align:center;font-size:9px;font-weight:600;color:var(--text3)">'+m+'</div>';}).join('');
+  var tot=vals.reduce(function(a,b){return a+b;},0);
+  var countEl=document.getElementById('reporte-count');
+  if(countEl)countEl.textContent=(isSoles?'Total S/:':'Acumu sol/ha:')+' '+fmtT(tot);
+}
+function limpiarFiltros(){['filtro-descripcion','filtro-division','filtro-proceso','filtro-componente','filtro-riego','filtro-condicion'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});renderSolha();renderReporteChart();}
+function toggleChart(){var w=document.getElementById('reporte-chart-wrap'),b=document.getElementById('btn-toggle-chart');var hidden=w.querySelector('.panel-body').style.display==='none';w.querySelector('.panel-body').style.display=hidden?'':'none';b.textContent=hidden?'Ocultar':'Ver gráfico';}
+function exportarExcel(){
+  showLoading('Generando Excel...');
+  var currentToken=localStorage.getItem('token')||TOKEN;
+  fetch(API+'/api/export',{headers:{Authorization:'Bearer '+currentToken}}).then(function(r){if(!r.ok){alert('Error');hideLoading();return null;}return r.blob();}).then(function(b){if(!b)return;var u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='reporte_solha_2026.xlsx';a.click();URL.revokeObjectURL(u);hideLoading();}).catch(function(e){alert(e.message);hideLoading();});
+}
+function cambiarPassword(){
+  var op=document.getElementById('pw-old').value,np=document.getElementById('pw-new').value,cp=document.getElementById('pw-confirm').value,al=document.getElementById('pw-alert');
+  if(np!==cp){al.innerHTML='<div class="alert alert-err">Las contraseñas no coinciden</div>';return;}
+  if(np.length<8){al.innerHTML='<div class="alert alert-err">Mínimo 8 caracteres</div>';return;}
+  var currentToken=localStorage.getItem('token')||TOKEN;
+  fetch(API+'/api/cambiar_password',{method:'POST',headers:{Authorization:'Bearer '+currentToken,'Content-Type':'application/json'},body:JSON.stringify({old_pw:op,new_pw:np})}).then(function(r){return r.json();}).then(function(d){al.innerHTML='<div class="alert '+(d.ok?'alert-ok':'alert-err')+'">'+(d.msg||d.error)+'</div>';if(d.ok){document.getElementById('pw-old').value='';document.getElementById('pw-new').value='';document.getElementById('pw-confirm').value='';}});
+}
+function showLoading(msg){document.getElementById('loading-text').textContent=msg;document.getElementById('loading').classList.add('show');}
+function hideLoading(){document.getElementById('loading').classList.remove('show');}
+</script>
+</body>
+</html>
